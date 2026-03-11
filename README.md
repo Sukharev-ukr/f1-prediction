@@ -14,6 +14,10 @@ ML pipeline for predicting Formula 1 race outcomes.
 ```bash
 docker compose up -d
 pip install fastf1 pandas pyspark xgboost scikit-learn streamlit pydantic
+
+or 
+
+python -m pip install fastf1 pandas pyspark xgboost scikit-learn streamlit pydantic
 ```
 
 ## Branching Strategy
