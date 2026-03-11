@@ -20,7 +20,7 @@ ML pipeline for predicting Formula 1 race outcomes.
    ```bash
    cp .env.example .env
    ```
-   Edit `.env` if you need different credentials.
+   Edit `.env` if you need different credentials. `POSTGRES_USER` / `POSTGRES_PASSWORD` are used by PostgreSQL, MinIO init, and Airflow — keep them consistent.
 
 2. **Start services**
    ```bash
@@ -46,9 +46,10 @@ ML pipeline for predicting Formula 1 race outcomes.
 
 ## Airflow
 - **URL**: http://localhost:8080
-- **Login**: `airflow` / `airflow` (from `.env`)
+- **Login**: `airflow` / `airflow` (or `AIRFLOW_WWW_USER_*` from `.env`)
 - **DAGs**: Place `.py` files in the `dags/` folder — they load automatically.
 - **Run**: Requires `--profile airflow` when starting compose.
+- **Production**: Set `AIRFLOW__CORE__FERNET_KEY` and `AIRFLOW__WEBSERVER__SECRET_KEY` in `.env` (see `.env.example`).
 
 ## Project Structure
 ```

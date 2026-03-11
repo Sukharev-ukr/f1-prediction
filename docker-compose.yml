@@ -3,15 +3,15 @@ services:
     image: postgres:16
     env_file: .env
     environment:
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: admin
-      POSTGRES_DB: f1_prediction
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-admin}
+      POSTGRES_DB: ${POSTGRES_DB:-f1_prediction}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U admin -d f1_prediction"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -61,13 +61,17 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    env_file: .env
     environment:
-      PGPASSWORD: admin
+      PGPASSWORD: ${POSTGRES_PASSWORD:-admin}
       PGHOST: postgres
-      PGUSER: admin
+      PGUSER: ${POSTGRES_USER:-admin}
       PGDATABASE: postgres
     entrypoint: ["/bin/sh", "-c"]
-    command: ["psql -c 'CREATE DATABASE airflow' 2>/dev/null || true"]
+    command:
+      - >
+        psql -tc "SELECT 1 FROM pg_database WHERE datname = 'airflow'" | grep -q 1
+        || psql -c "CREATE DATABASE airflow"
     restart: "no"
     profiles:
       - airflow
@@ -83,14 +87,14 @@ services:
       _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_WWW_USER_PASSWORD:-airflow}
       _PIP_ADDITIONAL_REQUIREMENTS: apache-airflow-providers-postgres apache-airflow-providers-apache-spark
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://admin:admin@postgres/airflow
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-admin}@postgres/airflow
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
-      AIRFLOW__CORE__FERNET_KEY: ""
-      AIRFLOW__WEBSERVER__SECRET_KEY: "airflow-secret-key-change-in-prod"
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW__CORE__FERNET_KEY:-}
+      AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW__WEBSERVER__SECRET_KEY:-insecure-dev-only-change-in-prod}
     command: >
       bash -c "
       airflow db init &&
-      airflow users create --role Admin --username $$_AIRFLOW_WWW_USER_USERNAME --email airflow@example.com --firstname airflow --lastname user --password $$_AIRFLOW_WWW_USER_PASSWORD || true
+      (airflow users create --role Admin --username $$_AIRFLOW_WWW_USER_USERNAME --email airflow@example.com --firstname airflow --lastname user --password $$_AIRFLOW_WWW_USER_PASSWORD || [ $$? -eq 1 ])
       "
     volumes:
       - ./dags:/opt/airflow/dags
@@ -108,10 +112,10 @@ services:
     environment:
       _PIP_ADDITIONAL_REQUIREMENTS: apache-airflow-providers-postgres apache-airflow-providers-apache-spark
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://admin:admin@postgres/airflow
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-admin}@postgres/airflow
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
-      AIRFLOW__CORE__FERNET_KEY: ""
-      AIRFLOW__WEBSERVER__SECRET_KEY: "airflow-secret-key-change-in-prod"
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW__CORE__FERNET_KEY:-}
+      AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW__WEBSERVER__SECRET_KEY:-insecure-dev-only-change-in-prod}
     volumes:
       - ./dags:/opt/airflow/dags
       - airflow_logs:/opt/airflow/logs
@@ -138,9 +142,9 @@ services:
     environment:
       _PIP_ADDITIONAL_REQUIREMENTS: apache-airflow-providers-postgres apache-airflow-providers-apache-spark
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://admin:admin@postgres/airflow
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-admin}@postgres/airflow
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
-      AIRFLOW__CORE__FERNET_KEY: ""
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW__CORE__FERNET_KEY:-}
     volumes:
       - ./dags:/opt/airflow/dags
       - airflow_logs:/opt/airflow/logs
